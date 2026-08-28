@@ -1,6 +1,6 @@
 /* ═════════════════════════════════════════════════════════════════
-   AITAM 2.0 — Red Noir Design System
-   Pioneering AI Assistive Technology for Visually Impaired
+   Vision Assistant — Red Noir Design System
+   AI-Powered Multimodal Assistive Intelligence
    Tailwind-compatible + Pure CSS Micro-animations & Glassmorphism
    ═════════════════════════════════════════════════════════════════ */
 
@@ -582,6 +582,118 @@
 
 .btn-close:hover {
     color: #ffffff;
+}
+
+/* ─── Action Tile Grid (Accessibility-First) ─── */
+.action-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 1.25rem 0.75rem;
+    min-height: 120px;
+    border-radius: 1.25rem;
+    border: 1px solid var(--border-glass);
+    background: linear-gradient(180deg, rgba(24, 24, 27, 0.5) 0%, rgba(9, 9, 11, 0.8) 100%);
+    backdrop-filter: blur(12px);
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+}
+
+.action-tile:hover {
+    border-color: var(--border-glass-hover);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+}
+
+.action-tile:active {
+    transform: translateY(0) scale(0.97);
+}
+
+.action-tile:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(239, 35, 60, 0.6);
+}
+
+.action-tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    background: radial-gradient(circle at center, rgba(239, 35, 60, 0.08), transparent 70%);
+    pointer-events: none;
+}
+
+.action-tile:hover::after {
+    opacity: 1;
+}
+
+.action-tile-icon {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 1rem;
+    border: 1px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.action-tile-label {
+    font-family: var(--font-manrope);
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #ffffff;
+    text-align: center;
+    line-height: 1.2;
+}
+
+.action-tile-hint {
+    font-size: 0.65rem;
+    font-weight: 400;
+    color: #71717a;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-align: center;
+}
+
+/* Mini tile for Repeat / Quiet */
+.action-tile-mini {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.6rem;
+    border-radius: 0.85rem;
+    border: 1px solid var(--border-glass);
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+    color: #e4e4e7;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.action-tile-mini:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: var(--border-glass-hover);
+    transform: translateY(-2px);
+}
+
+.action-tile-mini:active {
+    transform: translateY(0);
+}
+
+.action-tile-mini:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(239, 35, 60, 0.6);
 }
 
 /* ─── Accessibility & Screen Readers ─── */
