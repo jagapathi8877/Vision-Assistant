@@ -167,23 +167,39 @@ const App = (() => {
 
         // Camera toggle
         const btnCamera = document.getElementById('btn-toggle-camera');
-        if (btnCamera) {
-            btnCamera.addEventListener('click', async () => {
-                const active = await Camera.toggle();
-                btnCamera.textContent = active ? '📷 Camera On' : '📷 Camera Off';
+        const btnTopCamera = document.getElementById('btn-top-camera');
 
-                if (active) {
-                    const awarenessSwitch = document.getElementById('awareness-switch');
-                    if (awarenessSwitch && awarenessSwitch.checked) {
-                        AwarenessLoop.start();
-                    }
-                    _updateStatus('Camera active — ready');
-                } else {
-                    AwarenessLoop.stop();
-                    _updateStatus('Camera off');
+        async function _handleCameraToggle() {
+            const active = await Camera.toggle();
+            _updateCameraButtons(active);
+
+            if (active) {
+                const awarenessSwitch = document.getElementById('awareness-switch');
+                if (awarenessSwitch && awarenessSwitch.checked) {
+                    AwarenessLoop.start();
                 }
-            });
+                _updateStatus('Camera active — ready');
+            } else {
+                AwarenessLoop.stop();
+                _updateStatus('Camera off');
+            }
         }
+
+        function _updateCameraButtons(active) {
+            if (btnCamera) {
+                btnCamera.innerHTML = active
+                    ? `<span class="relative z-10 flex items-center gap-2 text-white font-manrope font-bold text-sm tracking-wide uppercase"><iconify-icon icon="lucide:video-off" class="w-4 h-4 text-[#ef233c]"></iconify-icon> Disable Camera</span>`
+                    : `<span class="relative z-10 flex items-center gap-2 text-white font-manrope font-bold text-sm tracking-wide uppercase"><iconify-icon icon="lucide:camera" class="w-4 h-4 text-[#ef233c]"></iconify-icon> Enable Camera</span>`;
+            }
+            if (btnTopCamera) {
+                btnTopCamera.innerHTML = active
+                    ? `<iconify-icon icon="lucide:video-off" class="text-[#ef233c]"></iconify-icon> Stop Cam`
+                    : `<iconify-icon icon="lucide:camera" class="text-[#ef233c]"></iconify-icon> Start Cam`;
+            }
+        }
+
+        if (btnCamera) btnCamera.addEventListener('click', _handleCameraToggle);
+        if (btnTopCamera) btnTopCamera.addEventListener('click', _handleCameraToggle);
 
         // Camera overlay click
         const overlay = document.getElementById('camera-overlay');
@@ -191,6 +207,7 @@ const App = (() => {
             overlay.addEventListener('click', async () => {
                 await Camera.start();
                 if (Camera.isActive) {
+                    _updateCameraButtons(true);
                     const awarenessSwitch = document.getElementById('awareness-switch');
                     if (awarenessSwitch && awarenessSwitch.checked) {
                         AwarenessLoop.start();
@@ -199,6 +216,41 @@ const App = (() => {
                 }
             });
         }
+
+        // Setup Keyboard Accessibility Shortcuts
+        _setupKeyboardShortcuts();
+    }
+
+    /** Setup keyboard shortcuts */
+    function _setupKeyboardShortcuts() {
+        document.addEventListener('keydown', (e) => {
+            // Ignore if typing in an input or textarea
+            if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+            const key = e.key.toLowerCase();
+
+            if (e.code === 'Space' && !e.repeat) {
+                e.preventDefault();
+                const btnTalk = document.getElementById('btn-talk');
+                if (btnTalk) btnTalk.click();
+            } else if (key === 'c' && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                const btnCamera = document.getElementById('btn-toggle-camera');
+                if (btnCamera) btnCamera.click();
+            } else if (key === 'd' && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                const btnDescribe = document.getElementById('btn-describe');
+                if (btnDescribe) btnDescribe.click();
+            } else if (key === 's' && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                const btnEmergency = document.getElementById('btn-emergency');
+                if (btnEmergency) btnEmergency.click();
+            } else if (key === 'r' && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                const btnRepeat = document.getElementById('btn-repeat');
+                if (btnRepeat) btnRepeat.click();
+            }
+        });
     }
 
     /** Update status display */
@@ -220,8 +272,12 @@ const App = (() => {
         const el = document.getElementById('connection-status');
         if (!el) return;
 
-        el.className = `status-badge status-${status}`;
-        el.textContent = text;
+        el.className = `status-badge status-${status} text-xs`;
+        el.innerHTML = status === 'connected'
+            ? `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ${text}`
+            : status === 'connecting'
+            ? `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> ${text}`
+            : `<span class="w-2 h-2 rounded-full bg-red-500"></span> ${text}`;
     }
 
     return {
