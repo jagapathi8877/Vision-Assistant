@@ -1,0 +1,68 @@
+name: AITAM 2.0 CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - testing
+      - feat/*
+  pull_request:
+    branches:
+      - main
+      - testing
+
+jobs:
+  backend-test:
+    name: Backend Tests & Linting
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Run Backend Pytest Suite
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || 'dummy_test_key' }}
+          VISION_MODE: gemini-vlm
+        run: |
+          python -m pytest backend/tests/ -v --tb=short
+
+  frontend-check:
+    name: Frontend Syntax & Integrity Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate Frontend Assets
+        run: |
+          echo "Checking essential frontend files exist..."
+          test -f frontend/index.html || exit 1
+          test -f frontend/css/styles.css || exit 1
+          test -f frontend/js/app.js || exit 1
+          test -f frontend/js/api.js || exit 1
+          test -f frontend/js/tts.js || exit 1
+          test -f frontend/js/camera.js || exit 1
+          test -f frontend/js/emergency.js || exit 1
+          echo "All frontend files verified successfully."
