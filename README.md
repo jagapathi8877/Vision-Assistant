@@ -1,4 +1,4 @@
-# AITAM — AI Assistive Tech for the Visually Impaired
+# AI Assistive Tech for the Visually Impaired
 
 AITAM is an AI-powered assistive technology platform designed to help visually impaired individuals understand and interact with their surroundings in real-time. It combines local object detection (YOLOv8) with cloud-based generative AI (Sarvam AI) to provide a voice-first, highly accessible experience.
 
