@@ -3,158 +3,423 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="AI-powered assistive technology for visually impaired users — real-time object detection, scene description, and voice interaction">
-    <title>AITAM — AI Assistive Tech</title>
+    <meta name="description" content="AITAM 2.0 — AI Assistive Technology for Persons with Visual Impairment. Multimodal Scene Intelligence, Currency Reader, Signboard OCR, and Voice Navigation.">
+    <title>AITAM 2.0 | Multimodal Assistive Intelligence</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Iconify CDN for sleek icons -->
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+
+    <!-- Google Fonts: Manrope & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Red Noir Custom Styling -->
     <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
-    <!-- Skip to main content for accessibility -->
-    <a href="#main" class="skip-link">Skip to main content</a>
+<body class="selection-red bg-black text-white font-inter min-h-screen relative overflow-x-hidden">
 
-    <!-- Status announcement region (screen readers) -->
+    <!-- Screen Reader Announcer -->
     <div id="sr-announcer" class="sr-only" aria-live="assertive" role="alert"></div>
 
-    <!-- ─── Header ─── -->
-    <header class="app-header">
-        <div class="header-content">
-            <h1 class="app-title">
-                <span class="title-icon">👁️</span>
-                AITAM
-            </h1>
-            <p class="app-subtitle">AI Assistive Tech for Visually Impaired</p>
-        </div>
-        <div class="header-status">
-            <span id="connection-status" class="status-badge status-connecting">
-                ● Connecting...
-            </span>
-        </div>
+    <!-- Accessibility Skip Link -->
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <!-- ─── Global Noir Background & Starfield ─── -->
+    <div class="fixed inset-0 z-0 pointer-events-none">
+        <div class="absolute inset-0 bg-gradient-to-b from-[#1a0505] via-[#080202] to-black"></div>
+        <div class="absolute top-0 left-0 w-[1px] h-[1px] bg-transparent stars-1 animate-[animStar_50s_linear_infinite]"></div>
+        <div class="absolute top-0 left-0 w-[2px] h-[2px] bg-transparent stars-2 animate-[animStar_80s_linear_infinite]"></div>
+        <div class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] md:w-[900px] h-[600px] md:h-[900px] bg-red-600/5 rounded-full blur-[140px]"></div>
+        <div class="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(circle_at_center,black_45%,transparent_85%)]"></div>
+    </div>
+
+    <!-- Top Gradient Blur -->
+    <div class="gradient-blur"></div>
+
+    <!-- ─── Floating Glass Navbar ─── -->
+    <header class="fixed top-0 left-0 w-full z-50 pt-5 px-4">
+        <nav class="max-w-6xl mx-auto flex items-center justify-between bg-black/60 backdrop-blur-xl border border-white/10 rounded-full px-6 py-3 shadow-2xl">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-5 h-5 bg-[#ef233c] rounded-sm rotate-45 shadow-[0_0_12px_rgba(239,35,60,0.6)]"></div>
+                <span class="text-xl font-extrabold font-manrope tracking-tight text-white">AITAM <span class="text-[#ef233c] text-sm font-semibold ml-1 px-2 py-0.5 rounded-full bg-red-950/60 border border-red-800/40">2.0</span></span>
+            </div>
+
+            <!-- Navigation Badges -->
+            <div class="hidden md:flex items-center gap-6">
+                <span class="text-xs font-mono text-zinc-400 flex items-center gap-2">
+                    <iconify-icon icon="lucide:sparkles" class="text-[#ef233c]"></iconify-icon>
+                    Gemini 3.6 Flash Vision
+                </span>
+                <span class="text-xs font-mono text-zinc-400 flex items-center gap-2">
+                    <iconify-icon icon="lucide:volume-2" class="text-zinc-400"></iconify-icon>
+                    Sarvam Voice
+                </span>
+            </div>
+
+            <!-- Status & Quick Camera -->
+            <div class="flex items-center gap-3">
+                <span id="connection-status" class="status-badge status-connecting text-xs">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Connecting...
+                </span>
+                <button id="btn-top-camera" class="hidden sm:inline-flex items-center gap-2 text-xs font-bold font-manrope uppercase tracking-wider px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:border-red-500/50 hover:bg-red-950/30 transition-all">
+                    <iconify-icon icon="lucide:camera" class="text-[#ef233c]"></iconify-icon>
+                    Toggle Cam
+                </button>
+            </div>
+        </nav>
     </header>
 
     <!-- ─── Main Content ─── -->
-    <main id="main" class="app-main">
+    <main id="main" class="relative z-10 pt-28 pb-20 px-4 md:px-8 max-w-6xl mx-auto">
+        
+        <!-- Hero Intro Section -->
+        <section class="text-center pt-8 pb-12">
+            <!-- Pill Status Badge -->
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-md mb-6 animate-fade-up" style="animation-delay: 0.1s;">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-[#ef233c]"></span>
+                </span>
+                <span class="text-xs font-medium text-red-100/90 tracking-wide font-manrope">
+                    Multimodal Assistive Intelligence is Live
+                </span>
+                <iconify-icon icon="lucide:arrow-right" class="w-3 h-3 text-red-400"></iconify-icon>
+            </div>
 
-        <!-- Camera Section -->
-        <section class="camera-section" aria-label="Camera view">
-            <div class="camera-container">
-                <video id="camera-feed" autoplay playsinline muted></video>
-                <canvas id="camera-canvas" style="display: none;"></canvas>
-                <div id="camera-overlay" class="camera-overlay">
-                    <p>📷 Tap to enable camera</p>
+            <!-- High Impact Headline -->
+            <h1 class="text-5xl md:text-7xl font-bold tracking-tighter font-manrope leading-[1.1] mb-6 animate-fade-up" style="animation-delay: 0.2s;">
+                <span class="block text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-white/60">Vision Intelligence</span>
+                <span class="block text-transparent bg-clip-text bg-gradient-to-b from-white via-white to-white/60">
+                    for the <span class="text-[#ef233c] inline-block relative">
+                        Empowered
+                        <svg class="absolute w-full h-3 -bottom-1 left-0 text-[#ef233c] opacity-75" viewBox="0 0 100 10" preserveAspectRatio="none">
+                            <path d="M0 5 Q 50 10 100 5" stroke="currentColor" stroke-width="2.5" fill="none" />
+                        </svg>
+                    </span>
+                </span>
+            </h1>
+
+            <p class="text-base md:text-xl text-zinc-400 max-w-2xl mx-auto mb-8 font-light leading-relaxed animate-fade-up" style="animation-delay: 0.3s;">
+                Empowering persons with visual impairment with open-vocabulary spatial reasoning, Indian currency identification, document OCR, and human-like voice synthesis.
+            </p>
+
+            <!-- Quick Action Hub -->
+            <div class="flex flex-wrap items-center justify-center gap-4 animate-fade-up" style="animation-delay: 0.4s;">
+                <!-- Main Toggle Camera CTA -->
+                <button id="btn-toggle-camera" class="shiny-cta group">
+                    <span class="relative z-10 flex items-center gap-2 text-white font-manrope font-bold text-sm tracking-wide uppercase">
+                        <iconify-icon icon="lucide:camera" class="w-4 h-4 text-[#ef233c] group-hover:scale-110 transition-transform"></iconify-icon>
+                        Enable Camera
+                    </span>
+                </button>
+
+                <!-- Talk Push Button -->
+                <button id="btn-talk" class="btn-noir group px-6 py-3.5 rounded-full border border-white/10 bg-zinc-900/60 hover:bg-zinc-800 text-zinc-200">
+                    <iconify-icon icon="lucide:mic" class="w-5 h-5 text-[#ef233c] group-hover:scale-110 transition-transform"></iconify-icon>
+                    <span class="btn-label">Voice Talk</span>
+                </button>
+
+                <!-- Emergency SOS Button -->
+                <button id="btn-emergency" class="btn-noir-emergency px-6 py-3.5 rounded-full font-bold flex items-center gap-2">
+                    <iconify-icon icon="lucide:shield-alert" class="w-5 h-5"></iconify-icon>
+                    <span>Emergency SOS</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ─── Camera & Live HUD Section ─── -->
+        <section class="mb-12">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                
+                <!-- Camera Viewport Card (8 Cols) -->
+                <div class="lg:col-span-8 bento-card p-4 md:p-6 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-[#ef233c] animate-ping"></span>
+                            <span class="text-xs font-mono text-zinc-300 font-bold uppercase tracking-wider">Live Vision Feed</span>
+                        </div>
+                        <span id="detection-count" class="text-xs font-mono text-[#ef233c] bg-red-950/40 border border-red-900/40 px-3 py-1 rounded-full">
+                            0 Objects Detected
+                        </span>
+                    </div>
+
+                    <!-- Camera Video Container -->
+                    <div class="camera-hud-container relative bg-black aspect-video flex items-center justify-center">
+                        <video id="camera-feed" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                        <canvas id="camera-canvas" class="hidden"></canvas>
+                        
+                        <!-- Tap to Enable Overlay -->
+                        <div id="camera-overlay" class="camera-overlay-noir">
+                            <div class="w-16 h-16 rounded-full bg-red-600/10 border border-red-500/30 flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(239,35,60,0.3)]">
+                                <iconify-icon icon="lucide:video" class="w-8 h-8 text-[#ef233c]"></iconify-icon>
+                            </div>
+                            <p class="text-base font-manrope font-bold text-white mb-1">Camera Inactive</p>
+                            <p class="text-xs text-zinc-400">Click to start real-time multimodal perception</p>
+                        </div>
+
+                        <!-- Crosshair corners & scan line -->
+                        <div class="hud-corner-tl"></div>
+                        <div class="hud-corner-tr"></div>
+                        <div class="hud-corner-bl"></div>
+                        <div class="hud-corner-br"></div>
+                        <div class="hud-scan-line"></div>
+
+                        <!-- Dynamic Object Detection Overlay -->
+                        <div id="detection-overlay" class="detection-overlay"></div>
+                    </div>
                 </div>
-                <!-- Detection overlay -->
-                <div id="detection-overlay" class="detection-overlay"></div>
-            </div>
-            <div class="camera-controls">
-                <button id="btn-toggle-camera" class="btn btn-secondary" aria-label="Toggle camera">
-                    📷 Camera
-                </button>
-                <span id="detection-count" class="detection-counter">0 objects</span>
-            </div>
-        </section>
 
-        <!-- Status Display -->
-        <section class="status-section" aria-label="System status">
-            <div id="status-display" class="status-display">
-                <p id="status-text" class="status-text">Initializing...</p>
-            </div>
-            <div id="last-announcement" class="last-announcement" aria-live="polite">
-                <span class="announcement-label">Last:</span>
-                <span id="last-announcement-text">—</span>
-            </div>
-        </section>
+                <!-- Live Subtitle & Audio HUD (4 Cols) -->
+                <div class="lg:col-span-4 flex flex-col gap-6">
+                    
+                    <!-- System Status Card -->
+                    <div class="bento-card p-6 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-xs font-mono uppercase tracking-wider text-zinc-400">Assistant State</span>
+                                <div class="audio-wave-container" id="audio-wave-box">
+                                    <div class="audio-wave-bar"></div>
+                                    <div class="audio-wave-bar"></div>
+                                    <div class="audio-wave-bar"></div>
+                                    <div class="audio-wave-bar"></div>
+                                    <div class="audio-wave-bar"></div>
+                                </div>
+                            </div>
+                            <div id="status-display" class="mb-4">
+                                <p id="status-text" class="text-2xl font-bold font-manrope text-white tracking-tight">Ready</p>
+                            </div>
+                        </div>
 
-        <!-- Main Action Buttons -->
-        <section class="action-section" aria-label="Main controls">
-            <div class="action-grid">
-                <!-- Talk Button -->
-                <button id="btn-talk" class="btn btn-primary btn-large" aria-label="Press and hold to talk">
-                    <span class="btn-icon">🎤</span>
-                    <span class="btn-label">Talk</span>
-                </button>
+                        <!-- Last Announcement Speech Transcript -->
+                        <div id="last-announcement" class="p-4 rounded-xl bg-white/[0.02] border border-white/5">
+                            <div class="flex items-center gap-2 mb-2">
+                                <iconify-icon icon="lucide:message-square" class="text-[#ef233c] text-sm"></iconify-icon>
+                                <span class="text-[11px] font-mono uppercase text-zinc-400">Live Speech Feed:</span>
+                            </div>
+                            <p id="last-announcement-text" class="text-sm text-zinc-300 font-light leading-relaxed">
+                                "Assistant ready. Click any action below or press Talk."
+                            </p>
+                        </div>
+                    </div>
 
-                <!-- Emergency Button -->
-                <button id="btn-emergency" class="btn btn-emergency btn-large" aria-label="Emergency alert">
-                    <span class="btn-icon">🆘</span>
-                    <span class="btn-label">Emergency</span>
-                </button>
-
-                <!-- Repeat Button -->
-                <button id="btn-repeat" class="btn btn-secondary btn-large" aria-label="Repeat last announcement">
-                    <span class="btn-icon">🔄</span>
-                    <span class="btn-label">Repeat</span>
-                </button>
-
-                <!-- Describe Button -->
-                <button id="btn-describe" class="btn btn-accent btn-large" aria-label="Describe surroundings">
-                    <span class="btn-icon">🔍</span>
-                    <span class="btn-label">Describe</span>
-                </button>
-
-                <!-- Currency Button -->
-                <button id="btn-currency" class="btn btn-accent btn-large" aria-label="Identify currency">
-                    <span class="btn-icon">💵</span>
-                    <span class="btn-label">Currency</span>
-                </button>
-
-                <!-- Read Text Button -->
-                <button id="btn-read" class="btn btn-accent btn-large" aria-label="Read text in view">
-                    <span class="btn-icon">📖</span>
-                    <span class="btn-label">Read Text</span>
-                </button>
-
-                <!-- Stop / Quiet Button -->
-                <button id="btn-stop" class="btn btn-secondary btn-large" aria-label="Stop announcements">
-                    <span class="btn-icon">🔇</span>
-                    <span class="btn-label">Quiet</span>
-                </button>
+                    <!-- Quick Replay & Quiet Strip -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="btn-repeat" class="btn-noir flex items-center justify-center gap-2 py-3 rounded-xl border border-white/10 text-xs font-bold uppercase tracking-wider">
+                            <iconify-icon icon="lucide:rotate-ccw" class="text-[#ef233c] w-4 h-4"></iconify-icon>
+                            Repeat
+                        </button>
+                        <button id="btn-stop" class="btn-noir flex items-center justify-center gap-2 py-3 rounded-xl border border-white/10 text-xs font-bold uppercase tracking-wider">
+                            <iconify-icon icon="lucide:volume-x" class="text-zinc-400 w-4 h-4"></iconify-icon>
+                            Quiet
+                        </button>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- Awareness Loop Toggle -->
-        <section class="awareness-section" aria-label="Awareness loop control">
-            <div class="awareness-toggle">
-                <label for="awareness-switch" class="toggle-label">
-                    Continuous Background Awareness
-                </label>
-                <input type="checkbox" id="awareness-switch" class="toggle-switch">
-                <span id="awareness-status" class="awareness-status">Paused</span>
+        <!-- ─── Assistive Intelligence Bento Grid ─── -->
+        <section class="mb-20">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl md:text-4xl font-bold font-manrope text-white tracking-tight mb-2">
+                    Specialized Assistive Capabilities
+                </h2>
+                <p class="text-zinc-400 text-sm font-light">
+                    Direct multimodal visual reasoning tuned for safety, navigation, and independence.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                
+                <!-- Bento Card 1: Describe Surroundings (Hero Card) -->
+                <div class="bento-card p-8 flex flex-col justify-between group cursor-pointer" id="card-describe">
+                    <div class="bento-glow-red"></div>
+                    <div class="relative z-10">
+                        <div class="w-12 h-12 rounded-xl bg-red-600/10 border border-red-500/20 flex items-center justify-center text-[#ef233c] mb-6 group-hover:scale-110 transition-transform">
+                            <iconify-icon icon="lucide:scan" class="w-6 h-6"></iconify-icon>
+                        </div>
+                        <h3 class="text-2xl font-bold font-manrope text-white mb-2 tracking-tight">Describe Surroundings</h3>
+                        <p class="text-sm text-zinc-400 leading-relaxed mb-6">
+                            Scans immediate 180° spatial area, detects obstacles, furniture, stairs, doorways, and advises a safe walking trajectory.
+                        </p>
+                    </div>
+                    <div class="relative z-10">
+                        <button id="btn-describe" class="btn-noir btn-noir-primary w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm uppercase tracking-wider">
+                            <iconify-icon icon="lucide:eye" class="w-4 h-4"></iconify-icon>
+                            Scan Surroundings
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bento Card 2: Currency Reader -->
+                <div class="bento-card p-8 flex flex-col justify-between group cursor-pointer" id="card-currency">
+                    <div class="bento-glow-red"></div>
+                    <div class="relative z-10">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-600/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-6 group-hover:scale-110 transition-transform">
+                            <iconify-icon icon="lucide:banknote" class="w-6 h-6"></iconify-icon>
+                        </div>
+                        <h3 class="text-2xl font-bold font-manrope text-white mb-2 tracking-tight">Indian Currency Reader</h3>
+                        <p class="text-sm text-zinc-400 leading-relaxed mb-6">
+                            Instant zero-shot denomination recognition for ₹10, ₹20, ₹50, ₹100, ₹200, and ₹500 bank notes, confirming authenticity & face orientation.
+                        </p>
+                    </div>
+                    <div class="relative z-10">
+                        <button id="btn-currency" class="btn-noir w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm uppercase tracking-wider border-emerald-500/30 text-emerald-300 hover:bg-emerald-950/30">
+                            <iconify-icon icon="lucide:sparkles" class="w-4 h-4"></iconify-icon>
+                            Identify Currency
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bento Card 3: Signboard & Document OCR -->
+                <div class="bento-card p-8 flex flex-col justify-between group cursor-pointer" id="card-read">
+                    <div class="bento-glow-red"></div>
+                    <div class="relative z-10">
+                        <div class="w-12 h-12 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-6 group-hover:scale-110 transition-transform">
+                            <iconify-icon icon="lucide:file-text" class="w-6 h-6"></iconify-icon>
+                        </div>
+                        <h3 class="text-2xl font-bold font-manrope text-white mb-2 tracking-tight">Read Text & OCR</h3>
+                        <p class="text-sm text-zinc-400 leading-relaxed mb-6">
+                            Reads aloud printed signboards, door labels, ingredient packages, dosage instructions, and medicine expiration dates.
+                        </p>
+                    </div>
+                    <div class="relative z-10">
+                        <button id="btn-read" class="btn-noir w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm uppercase tracking-wider border-blue-500/30 text-blue-300 hover:bg-blue-950/30">
+                            <iconify-icon icon="lucide:book-open" class="w-4 h-4"></iconify-icon>
+                            Read Text Aloud
+                        </button>
+                    </div>
+                </div>
+
             </div>
         </section>
+
+        <!-- ─── Ambient Awareness Toggle Banner ─── -->
+        <section class="mb-20">
+            <div class="bento-card p-8 border border-white/10 bg-gradient-to-r from-red-950/20 via-zinc-950/40 to-black flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="flex items-center gap-5">
+                    <div class="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-[#ef233c] shrink-0">
+                        <iconify-icon icon="lucide:activity" class="w-7 h-7"></iconify-icon>
+                    </div>
+                    <div>
+                        <h4 class="text-xl font-bold font-manrope text-white mb-1">Continuous Ambient Awareness</h4>
+                        <p class="text-sm text-zinc-400 max-w-xl">
+                            Automatically senses significant visual scene changes and warns of emerging obstacles without needing manual clicks.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4 shrink-0">
+                    <span id="awareness-status" class="text-xs font-mono uppercase tracking-wider text-zinc-400">
+                        Paused
+                    </span>
+                    <input type="checkbox" id="awareness-switch" class="toggle-switch-noir" aria-label="Toggle continuous background awareness">
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── Multi-Key Telemetry Strip ─── -->
+        <section class="border-y border-white/5 bg-white/[0.01] backdrop-blur-sm py-8 mb-20 rounded-2xl px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                <div>
+                    <p class="text-[11px] font-mono uppercase text-zinc-500 mb-1">Vision Engine</p>
+                    <p class="text-base font-bold font-manrope text-white">Gemini 3.6 Flash</p>
+                </div>
+                <div>
+                    <p class="text-[11px] font-mono uppercase text-zinc-500 mb-1">Voice Synthesizer</p>
+                    <p class="text-base font-bold font-manrope text-white">Sarvam AI / Web</p>
+                </div>
+                <div>
+                    <p class="text-[11px] font-mono uppercase text-zinc-500 mb-1">Failover Shield</p>
+                    <p class="text-base font-bold font-manrope text-emerald-400">Active Pool (4 Keys)</p>
+                </div>
+                <div>
+                    <p class="text-[11px] font-mono uppercase text-zinc-500 mb-1">Emergency Mode</p>
+                    <p class="text-base font-bold font-manrope text-[#ef233c]">100% Offline Safe</p>
+                </div>
+            </div>
+        </section>
+
     </main>
 
-    <!-- ─── Debug Panel (Ctrl+D to toggle) ─── -->
+    <!-- ─── Giant Noir Footer ─── -->
+    <footer class="bg-black border-t border-zinc-900 pt-16 pb-10 relative overflow-hidden">
+        <div class="max-w-6xl mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-10 mb-16 relative z-10">
+            <div class="md:col-span-2">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-5 h-5 bg-[#ef233c] rounded-sm rotate-45"></div>
+                    <span class="text-2xl font-bold font-manrope tracking-tight text-white">AITAM 2.0</span>
+                </div>
+                <p class="text-zinc-500 text-sm max-w-sm leading-relaxed">
+                    AI Assistive Technology for Persons with Visual Impairment. Built for Hackathon Problem Statement #4 with state-of-the-art multimodal vision and natural Indian voice synthesis.
+                </p>
+            </div>
+
+            <div>
+                <h5 class="text-xs font-bold text-[#ef233c] uppercase tracking-widest mb-4">Keyboard Shortcuts</h5>
+                <ul class="space-y-2 text-zinc-400 text-xs font-mono">
+                    <li><span class="text-white bg-zinc-800 px-1.5 py-0.5 rounded mr-1">Space</span> Talk / Mic</li>
+                    <li><span class="text-white bg-zinc-800 px-1.5 py-0.5 rounded mr-1">C</span> Camera Toggle</li>
+                    <li><span class="text-white bg-zinc-800 px-1.5 py-0.5 rounded mr-1">D</span> Describe Scene</li>
+                    <li><span class="text-white bg-zinc-800 px-1.5 py-0.5 rounded mr-1">S</span> Emergency Alert</li>
+                </ul>
+            </div>
+
+            <div>
+                <h5 class="text-xs font-bold text-[#ef233c] uppercase tracking-widest mb-4">Diagnostic Tools</h5>
+                <ul class="space-y-2 text-zinc-400 text-xs">
+                    <li><a href="http://localhost:8000/docs" target="_blank" class="hover:text-white transition-colors">FastAPI Interactive Docs</a></li>
+                    <li><a href="http://localhost:8000/health" target="_blank" class="hover:text-white transition-colors">System Health Telemetry</a></li>
+                    <li><span class="text-zinc-500 font-mono">Ctrl+D for Debug Panel</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Huge Footer Text Stroke -->
+        <div class="flex justify-center items-center py-6 opacity-15 pointer-events-none">
+            <h1 class="text-[14vw] leading-none font-extrabold font-manrope tracking-tighter text-stroke select-none">AITAM 2.0</h1>
+        </div>
+
+        <div class="max-w-6xl mx-auto px-6 border-t border-zinc-900/80 pt-6 flex flex-col md:flex-row items-center justify-between text-zinc-600 text-[10px] uppercase tracking-widest">
+            <p>&copy; 2026 AITAM Vision AI. All rights reserved.</p>
+            <p>Empowering Independence Through Vision AI</p>
+        </div>
+    </footer>
+
+    <!-- ─── Slide-Over Debug Panel (Ctrl+D) ─── -->
     <aside id="debug-panel" class="debug-panel hidden" aria-label="Debug information">
         <div class="debug-header">
-            <h2>Debug Panel</h2>
+            <h2 class="text-sm font-bold font-manrope text-white uppercase tracking-wider flex items-center gap-2">
+                <iconify-icon icon="lucide:terminal" class="text-[#ef233c]"></iconify-icon>
+                Telemetry & Debug
+            </h2>
             <button id="btn-close-debug" class="btn-close" aria-label="Close debug panel">✕</button>
         </div>
         <div class="debug-content">
-            <!-- Key Pool Status -->
             <div class="debug-section">
-                <h3>API Key Pool</h3>
-                <div id="debug-keys" class="debug-keys">Loading...</div>
+                <h3>Gemini API Key Pool</h3>
+                <div id="debug-keys" class="text-xs font-mono text-zinc-300">Loading...</div>
             </div>
-            <!-- Recent Events -->
             <div class="debug-section">
-                <h3>Recent Events</h3>
-                <div id="debug-events" class="debug-events">
-                    <p class="debug-empty">No events yet</p>
+                <h3>Recent System Events</h3>
+                <div id="debug-events" class="text-xs font-mono text-zinc-300 space-y-2">
+                    <p class="text-zinc-500">No events yet</p>
                 </div>
             </div>
-            <!-- Last Detection -->
             <div class="debug-section">
-                <h3>Last Detection</h3>
-                <div id="debug-detection" class="debug-detection">
-                    <p class="debug-empty">No detections yet</p>
+                <h3>Last VLM Analysis</h3>
+                <div id="debug-detection" class="text-xs font-mono text-zinc-300">
+                    <p class="text-zinc-500">No detections yet</p>
                 </div>
             </div>
         </div>
     </aside>
 
-    <!-- ─── Scripts ─── -->
+    <!-- ─── Application Scripts ─── -->
     <script src="js/api.js"></script>
     <script src="js/tts.js"></script>
     <script src="js/camera.js"></script>

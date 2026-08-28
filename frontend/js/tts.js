@@ -10,6 +10,17 @@ const TTS = (() => {
     let _isSpeaking = false;
     const _queue = [];
 
+    function _setWaveSpeaking(speaking) {
+        const waveBox = document.getElementById('audio-wave-box');
+        if (waveBox) {
+            if (speaking) {
+                waveBox.classList.add('audio-speaking');
+            } else {
+                waveBox.classList.remove('audio-speaking');
+            }
+        }
+    }
+
     /** Speak using browser's built-in speech synthesis (free) */
     function speakBrowser(text) {
         return new Promise((resolve) => {
@@ -30,14 +41,17 @@ const TTS = (() => {
 
             utterance.onend = () => {
                 _isSpeaking = false;
+                _setWaveSpeaking(false);
                 resolve();
             };
             utterance.onerror = () => {
                 _isSpeaking = false;
+                _setWaveSpeaking(false);
                 resolve();
             };
 
             _isSpeaking = true;
+            _setWaveSpeaking(true);
             _lastSpokenText = text;
             window.speechSynthesis.speak(utterance);
         });
@@ -47,6 +61,7 @@ const TTS = (() => {
     async function speakSarvam(text) {
         try {
             _isSpeaking = true;
+            _setWaveSpeaking(true);
             const audioData = await API.tts(text);
 
             if (!audioData || audioData.error) {
@@ -68,6 +83,7 @@ const TTS = (() => {
             return new Promise((resolve) => {
                 source.onended = () => {
                     _isSpeaking = false;
+                    _setWaveSpeaking(false);
                     resolve();
                 };
                 _lastSpokenText = text;
@@ -76,6 +92,7 @@ const TTS = (() => {
         } catch (err) {
             console.error('[TTS] Sarvam playback error:', err);
             _isSpeaking = false;
+            _setWaveSpeaking(false);
             // Fall back to browser TTS
             return speakBrowser(text);
         }
@@ -110,6 +127,7 @@ const TTS = (() => {
             window.speechSynthesis.cancel();
         }
         _isSpeaking = false;
+        _setWaveSpeaking(false);
     }
 
     /** Repeat the last spoken text */
