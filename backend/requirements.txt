@@ -6,4 +6,4 @@ python-multipart>=0.0.9
 pydantic>=2.6.0
 Pillow>=10.2.0
 numpy>=1.26.0
-ultralytics>=8.1.0
+google-genai>=1.0.0

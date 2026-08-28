@@ -39,14 +39,6 @@ const API = (() => {
             return _fetch('/health');
         },
 
-        /** Run YOLOv8 detection on a frame */
-        async detect(frameBase64) {
-            return _fetch('/api/detect', {
-                method: 'POST',
-                body: JSON.stringify({ frame: frameBase64 }),
-            });
-        },
-
         /** Process frame through full awareness pipeline */
         async processFrame(frameBase64) {
             return _fetch('/api/process-frame', {
@@ -60,6 +52,14 @@ const API = (() => {
             return _fetch('/api/process-command', {
                 method: 'POST',
                 body: JSON.stringify({ text, frame: frameBase64 }),
+            });
+        },
+
+        /** VLM analyze — direct Gemini Vision analysis */
+        async vlmAnalyze(frameBase64, mode = 'scene', question = '') {
+            return _fetch('/api/vlm/analyze', {
+                method: 'POST',
+                body: JSON.stringify({ frame: frameBase64, mode, question }),
             });
         },
 

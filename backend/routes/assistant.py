@@ -1,9 +1,8 @@
 """
 Assistant routes — the full orchestration pipeline.
 
-POST /api/process-frame  → Awareness loop (frame → YOLO → Memory → Filter → Priority → Cooldown)
-POST /api/process-command → Interaction loop (text → CommandRouter → Service → Response)
-POST /api/scene-describe  → Scene description via sarvam-105b
+POST /api/process-frame  → Awareness loop (frame → VLM awareness → speech)
+POST /api/process-command → Interaction loop (text → CommandRouter → VLM → Response)
 """
 
 from fastapi import APIRouter
@@ -11,7 +10,6 @@ from backend.models.contracts import (
     ProcessFrameRequest, AssistantEvent,
     CommandRequest, CommandResponse,
 )
-from backend.services.key_manager import AllKeysExhausted
 
 router = APIRouter()
 
@@ -19,43 +17,48 @@ router = APIRouter()
 @router.post("/process-frame", response_model=AssistantEvent)
 async def process_frame(request: ProcessFrameRequest):
     """
-    Awareness loop endpoint — full orchestration pipeline.
+    Awareness loop endpoint — VLM-based scene analysis.
     
-    frame → YOLOv8 → ObservationMemory.diff() → EventFilter
-          → PriorityEngine.select() → SpeechCooldown.apply()
-          → AssistantEvent (what to say, if anything)
+    frame → Gemini Vision (awareness mode) → scene description
+          → speech cooldown → AssistantEvent
     """
     import backend.main as app_module
 
-    # 1. Run YOLOv8 detection
-    vision_output = app_module.vision_service.detect(request.frame)
-
-    # 2. Diff against recent memory
-    diff = app_module.observation_memory.diff(vision_output)
-
-    # 3. Convert diff to candidate events
-    events = app_module.event_filter.filter(diff)
-
-    # 4. Select highest-priority event
-    selected = app_module.priority_engine.select(events)
-
-    if selected is None:
-        # Nothing to announce
+    if not request.frame:
         return AssistantEvent(
-            event_type="object",
-            priority=0,
-            message="",
-            should_speak=False,
-            tts_route="browser",
+            event_type="scene", priority=0, message="",
+            should_speak=False, tts_route="browser",
         )
 
-    # 5. Apply speech cooldown
-    selected = app_module.speech_cooldown.apply(selected)
+    # Use VLM for awareness
+    if app_module.vlm_service:
+        description = await app_module.vlm_service.analyze_scene(
+            frame_b64=request.frame,
+            mode="awareness",
+        )
 
-    # Set the source frame ID
-    selected.source_frame_id = vision_output.frame_id
+        if not description or description == "Path is clear.":
+            return AssistantEvent(
+                event_type="scene", priority=0, message="",
+                should_speak=False, tts_route="browser",
+            )
 
-    return selected
+        # Apply speech cooldown
+        event = AssistantEvent(
+            event_type="scene",
+            priority=3,
+            message=description,
+            should_speak=True,
+            tts_route="browser",
+        )
+        event = app_module.speech_cooldown.apply(event)
+        return event
+
+    # No VLM available
+    return AssistantEvent(
+        event_type="scene", priority=0, message="",
+        should_speak=False, tts_route="browser",
+    )
 
 
 @router.post("/process-command", response_model=CommandResponse)
@@ -63,7 +66,7 @@ async def process_command(request: CommandRequest):
     """
     Interaction loop endpoint — process a voice command.
     
-    text → CommandRouter → appropriate service → response
+    text → CommandRouter → VLM/Service → response
     """
     import backend.main as app_module
 
@@ -74,36 +77,28 @@ async def process_command(request: CommandRequest):
     if match.action == "emergency":
         return CommandResponse(
             response_text="Emergency mode activated. Sending alert now.",
-            tts_route="browser",  # Emergency uses free, instant TTS
+            tts_route="browser",
             event_type="emergency",
         )
 
     elif match.action == "describe":
-        # Scene description via sarvam-105b
+        # Scene description via Gemini VLM
         try:
-            # Run YOLOv8 on current frame if provided
-            if request.frame:
-                vision_output = app_module.vision_service.detect(request.frame)
+            if request.frame and app_module.vlm_service:
+                description = await app_module.vlm_service.analyze_scene(
+                    request.frame, "scene"
+                )
+                return CommandResponse(
+                    response_text=description,
+                    tts_route="sarvam",
+                    event_type="scene",
+                )
             else:
-                # Use recent memory
-                recent = app_module.observation_memory.get_recent_objects()
-                from backend.models.contracts import VisionOutput
-                vision_output = VisionOutput(objects=recent)
-
-            description = await app_module.reasoning_service.describe_scene(vision_output)
-            return CommandResponse(
-                response_text=description,
-                tts_route="sarvam",  # On-demand = paid Sarvam TTS
-                event_type="scene",
-            )
-        except AllKeysExhausted:
-            # Fallback: basic description from object list
-            description = app_module.reasoning_service._generate_fallback_description(vision_output)
-            return CommandResponse(
-                response_text=description,
-                tts_route="browser",
-                event_type="scene",
-            )
+                return CommandResponse(
+                    response_text="Please enable the camera so I can describe your surroundings.",
+                    tts_route="browser",
+                    event_type="scene",
+                )
         except Exception as e:
             print(f"[ASSISTANT] Scene description error: {e}")
             return CommandResponse(
@@ -112,26 +107,73 @@ async def process_command(request: CommandRequest):
                 event_type="command",
             )
 
-    elif match.action == "ocr":
-        # OCR via Sarvam Document AI
+    elif match.action == "currency":
+        # Currency recognition via Gemini VLM
         try:
-            if request.frame:
-                text = await app_module.ocr_service.extract_text(request.frame)
-                if text and text != "No text detected in the image.":
-                    return CommandResponse(
-                        response_text=f"I can read: {text}",
-                        tts_route="sarvam",
-                        event_type="ocr",
-                    )
-                else:
-                    return CommandResponse(
-                        response_text="I don't see any text in the current view. Try pointing the camera at the text.",
-                        tts_route="browser",
-                        event_type="ocr",
-                    )
+            if request.frame and app_module.vlm_service:
+                description = await app_module.vlm_service.analyze_scene(
+                    request.frame, "currency"
+                )
+                return CommandResponse(
+                    response_text=description,
+                    tts_route="sarvam",
+                    event_type="currency",
+                )
             else:
                 return CommandResponse(
-                    response_text="Please enable the camera so I can read text for you.",
+                    response_text="Please point the camera at the currency note.",
+                    tts_route="browser",
+                    event_type="currency",
+                )
+        except Exception as e:
+            print(f"[ASSISTANT] Currency recognition error: {e}")
+            return CommandResponse(
+                response_text="Sorry, I couldn't identify the currency. Please try again.",
+                tts_route="browser",
+                event_type="command",
+            )
+
+    elif match.action == "identify":
+        # Object identification via Gemini VLM
+        try:
+            if request.frame and app_module.vlm_service:
+                description = await app_module.vlm_service.analyze_scene(
+                    request.frame, "identify", request.text
+                )
+                return CommandResponse(
+                    response_text=description,
+                    tts_route="sarvam",
+                    event_type="identify",
+                )
+            else:
+                return CommandResponse(
+                    response_text="Please enable the camera so I can identify the object.",
+                    tts_route="browser",
+                    event_type="identify",
+                )
+        except Exception as e:
+            print(f"[ASSISTANT] Object identification error: {e}")
+            return CommandResponse(
+                response_text="Sorry, I couldn't identify the object. Please try again.",
+                tts_route="browser",
+                event_type="command",
+            )
+
+    elif match.action == "ocr":
+        # Text reading via Gemini VLM
+        try:
+            if request.frame and app_module.vlm_service:
+                text = await app_module.vlm_service.analyze_scene(
+                    request.frame, "ocr"
+                )
+                return CommandResponse(
+                    response_text=text,
+                    tts_route="sarvam",
+                    event_type="ocr",
+                )
+            else:
+                return CommandResponse(
+                    response_text="Please point the camera at the text you want me to read.",
                     tts_route="browser",
                     event_type="ocr",
                 )
@@ -145,7 +187,7 @@ async def process_command(request: CommandRequest):
 
     elif match.action == "repeat":
         return CommandResponse(
-            response_text="",  # Frontend handles repeat from its own memory
+            response_text="",
             tts_route="browser",
             event_type="command",
         )
@@ -158,9 +200,22 @@ async def process_command(request: CommandRequest):
         )
 
     else:
-        # Unknown command — pass through as general text
+        # Unknown command — try as a general question with VLM identify mode
+        if request.frame and app_module.vlm_service:
+            try:
+                description = await app_module.vlm_service.analyze_scene(
+                    request.frame, "identify", request.text
+                )
+                return CommandResponse(
+                    response_text=description,
+                    tts_route="sarvam",
+                    event_type="identify",
+                )
+            except Exception:
+                pass
+
         return CommandResponse(
-            response_text=f"I heard: {request.text}. Try saying 'describe surroundings', 'read this', or 'emergency'.",
+            response_text=f"I heard: {request.text}. Try saying 'describe surroundings', 'read this', 'currency', or 'what is this'.",
             tts_route="browser",
             event_type="command",
         )

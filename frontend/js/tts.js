@@ -57,6 +57,9 @@ const TTS = (() => {
 
             // Play the audio
             const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioContext.state === 'suspended') {
+                await audioContext.resume();
+            }
             const audioBuffer = await audioContext.decodeAudioData(audioData);
             const source = audioContext.createBufferSource();
             source.buffer = audioBuffer;

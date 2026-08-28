@@ -21,7 +21,7 @@ from typing import Literal
 @dataclass
 class CommandMatch:
     """Result of command routing."""
-    action: Literal["repeat", "stop", "emergency", "ocr", "describe", "unknown"]
+    action: Literal["repeat", "stop", "emergency", "ocr", "describe", "currency", "identify", "unknown"]
     confidence: float  # 0-1, how well the command matched
     original_text: str
 
@@ -30,6 +30,14 @@ class CommandMatch:
 COMMAND_PATTERNS: list[tuple[list[str], str]] = [
     # Emergency — highest priority, checked first
     (["emergency", "help me", "danger", "i need help", "call for help"], "emergency"),
+
+    # Currency recognition
+    (["currency", "money", "note", "rupee", "how much", "denomination",
+      "what note", "which note", "cash"], "currency"),
+
+    # Object identification
+    (["what is this", "what am i holding", "identify", "what's this",
+      "what is in my hand", "what object", "what item"], "identify"),
 
     # Scene description
     (["describe", "surroundings", "what's in front", "what is in front",

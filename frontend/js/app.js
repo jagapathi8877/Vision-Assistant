@@ -88,22 +88,60 @@ const App = (() => {
             });
         }
 
-        // Describe button
+        // Describe button — VLM scene analysis
         const btnDescribe = document.getElementById('btn-describe');
         if (btnDescribe) {
             btnDescribe.addEventListener('click', async () => {
-                _updateStatus('🔍 Describing surroundings...');
-                const frame = Camera.isActive ? Camera.captureFrame() : '';
-                await InteractionLoop.handleCommand('describe surroundings');
+                if (!Camera.isActive) {
+                    await TTS.speakBrowser('Please enable the camera first.');
+                    return;
+                }
+                _updateStatus('🔍 Analyzing surroundings...');
+                const frame = Camera.captureFrame();
+                const result = await API.vlmAnalyze(frame, 'scene');
+                if (result && result.description) {
+                    await TTS.speak(result.description, result.tts_route || 'sarvam');
+                    _updateAnnouncement(result.description);
+                }
+                _updateStatus('Ready');
             });
         }
 
-        // Read Text button
+        // Currency button — VLM currency recognition
+        const btnCurrency = document.getElementById('btn-currency');
+        if (btnCurrency) {
+            btnCurrency.addEventListener('click', async () => {
+                if (!Camera.isActive) {
+                    await TTS.speakBrowser('Please enable the camera and point at the currency note.');
+                    return;
+                }
+                _updateStatus('💵 Identifying currency...');
+                const frame = Camera.captureFrame();
+                const result = await API.vlmAnalyze(frame, 'currency');
+                if (result && result.description) {
+                    await TTS.speak(result.description, result.tts_route || 'sarvam');
+                    _updateAnnouncement(result.description);
+                }
+                _updateStatus('Ready');
+            });
+        }
+
+        // Read Text button — VLM OCR
         const btnRead = document.getElementById('btn-read');
         if (btnRead) {
             btnRead.addEventListener('click', async () => {
+                if (!Camera.isActive) {
+                    await TTS.speakBrowser('Please enable the camera and point at the text.');
+                    return;
+                }
                 _updateStatus('📖 Reading text...');
-                await InteractionLoop.handleCommand('read this');
+                const frame = Camera.captureFrame();
+                const result = await API.vlmAnalyze(frame, 'ocr');
+                if (result && result.description) {
+                    await TTS.speak(result.description, result.tts_route || 'sarvam');
+                    _updateAnnouncement(result.description);
+                }
+                _updateStatus('Ready');
             });
         }
 
@@ -135,9 +173,11 @@ const App = (() => {
                 btnCamera.textContent = active ? '📷 Camera On' : '📷 Camera Off';
 
                 if (active) {
-                    // Start awareness loop when camera starts
-                    AwarenessLoop.start();
-                    _updateStatus('Camera active — detecting objects');
+                    const awarenessSwitch = document.getElementById('awareness-switch');
+                    if (awarenessSwitch && awarenessSwitch.checked) {
+                        AwarenessLoop.start();
+                    }
+                    _updateStatus('Camera active — ready');
                 } else {
                     AwarenessLoop.stop();
                     _updateStatus('Camera off');
@@ -151,8 +191,11 @@ const App = (() => {
             overlay.addEventListener('click', async () => {
                 await Camera.start();
                 if (Camera.isActive) {
-                    AwarenessLoop.start();
-                    _updateStatus('Camera active — detecting objects');
+                    const awarenessSwitch = document.getElementById('awareness-switch');
+                    if (awarenessSwitch && awarenessSwitch.checked) {
+                        AwarenessLoop.start();
+                    }
+                    _updateStatus('Camera active — ready');
                 }
             });
         }
@@ -162,6 +205,14 @@ const App = (() => {
     function _updateStatus(text) {
         const el = document.getElementById('status-text');
         if (el) el.textContent = text;
+    }
+
+    /** Update last announcement display */
+    function _updateAnnouncement(text) {
+        const el = document.getElementById('last-announcement-text');
+        if (el) el.textContent = text;
+        const sr = document.getElementById('sr-announcer');
+        if (sr) sr.textContent = text;
     }
 
     /** Update connection status badge */

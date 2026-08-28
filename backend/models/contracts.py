@@ -51,12 +51,13 @@ class VisionOutput(BaseModel):
 
 class AssistantEvent(BaseModel):
     """Output of the orchestration brain — what to say and how."""
-    event_type: Literal["object", "obstacle", "ocr", "command", "emergency", "scene"]
+    event_type: Literal["object", "obstacle", "ocr", "command", "emergency", "scene", "currency", "identify"]
     priority: int = 0             # 0 (suppress) to 5 (emergency)
     message: str = ""             # what to speak
     should_speak: bool = False    # did it pass the filter?
     tts_route: Literal["browser", "sarvam"] = "browser"  # cost routing
     source_frame_id: Optional[str] = None
+    objects: list[DetectedObject] = Field(default_factory=list)
 
 
 # ──────────────────────────────────────────────
@@ -106,6 +107,20 @@ class CommandResponse(BaseModel):
 class ProcessFrameRequest(BaseModel):
     """Request to the /api/process-frame endpoint."""
     frame: str  # base64-encoded JPEG
+
+
+class VLMAnalyzeRequest(BaseModel):
+    """Request to the /api/vlm/analyze endpoint."""
+    frame: str              # base64-encoded JPEG
+    mode: str = "scene"     # scene, currency, ocr, identify, awareness
+    question: str = ""      # optional user question for identify mode
+
+
+class VLMAnalyzeResponse(BaseModel):
+    """Response from the /api/vlm/analyze endpoint."""
+    description: str
+    mode: str
+    tts_route: Literal["browser", "sarvam"] = "sarvam"
 
 
 class EmergencyRequest(BaseModel):

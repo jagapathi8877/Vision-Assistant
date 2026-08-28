@@ -42,14 +42,24 @@ def load_sarvam_keys() -> list[str]:
     return keys
 
 
-# ─── YOLOv8 ──────────────────────────────────────────────
+# ─── Gemini Vision-Language Model ─────────────────────────
 
-YOLO_MODEL_PATH: str = os.getenv("YOLO_MODEL_PATH", "yolov8n.pt")
+GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+VLM_SCENE_INTERVAL_MS: int = int(os.getenv("VLM_SCENE_INTERVAL_MS", "3000"))
 
-# ─── Frame Processing ────────────────────────────────────
+# ─── YOLO (optional fallback, not primary) ────────────────
 
-FRAME_SAMPLE_INTERVAL_MS: int = int(os.getenv("FRAME_SAMPLE_INTERVAL_MS", "1000"))
-DETECTION_CONFIDENCE_THRESHOLD: float = float(os.getenv("DETECTION_CONFIDENCE_THRESHOLD", "0.25"))
+YOLO_MODEL_PATH: str = os.getenv("YOLO_MODEL_PATH", "")
+CUSTOM_CLASSES_STR: str = os.getenv("CUSTOM_CLASSES", "")
+CUSTOM_CLASSES: list[str] = [c.strip() for c in CUSTOM_CLASSES_STR.split(",") if c.strip()]
+
+# ─── Frame Processing & Detection Quality ─────────────────
+
+FRAME_SAMPLE_INTERVAL_MS: int = int(os.getenv("FRAME_SAMPLE_INTERVAL_MS", "500"))
+DETECTION_CONFIDENCE_THRESHOLD: float = float(os.getenv("DETECTION_CONFIDENCE_THRESHOLD", "0.30"))
+MIN_BBOX_AREA_THRESHOLD: float = float(os.getenv("MIN_BBOX_AREA_THRESHOLD", "0.015"))
+TEMPORAL_CONFIRMATION_FRAMES: int = int(os.getenv("TEMPORAL_CONFIRMATION_FRAMES", "2"))
 
 # ─── Orchestration ───────────────────────────────────────
 
@@ -61,10 +71,14 @@ OBSERVATION_MEMORY_SIZE: int = int(os.getenv("OBSERVATION_MEMORY_SIZE", "5"))
 
 HOST: str = os.getenv("HOST", "0.0.0.0")
 PORT: int = int(os.getenv("PORT", "8000"))
-CORS_ORIGINS: list[str] = os.getenv(
-    "CORS_ORIGINS",
-    "http://localhost:5500,http://127.0.0.1:5500,http://localhost:3000,http://127.0.0.1:3000"
-).split(",")
+CORS_ORIGINS: list[str] = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:5500,http://127.0.0.1:5500,http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",")
+    if origin.strip()
+]
 
 # ─── Sarvam API ──────────────────────────────────────────
 
