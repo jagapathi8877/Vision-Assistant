@@ -39,44 +39,67 @@ def _compute_position(bbox: list[float]) -> str:
     return f"{vertical}{horizontal}" if vertical else horizontal
 
 
+# Classes prone to false positives in indoor settings require higher confidence
+HIGH_CONFIDENCE_LABELS = {
+    "traffic light": 0.65,
+    "fire hydrant": 0.65,
+    "stop sign": 0.65,
+    "parking meter": 0.65,
+    "toilet": 0.70,
+    "toaster": 0.70,
+    "hair drier": 0.70,
+    "sink": 0.65,
+}
+
+
 def _decode_base64_frame(frame_b64: str) -> Image.Image:
-    """Decode a base64-encoded JPEG/PNG to a PIL Image."""
+    """Decode a base64-encoded JPEG/PNG to an RGB PIL Image."""
     if "," in frame_b64:
         frame_b64 = frame_b64.split(",", 1)[1]
     image_bytes = base64.b64decode(frame_b64)
-    return Image.open(io.BytesIO(image_bytes))
+    # Enforce standard 3-channel RGB color format (handles RGBA / Grayscale inputs safely)
+    return Image.open(io.BytesIO(image_bytes)).convert("RGB")
 
 
 class VisionService:
     """
-    YOLOv8 object detection service.
-
-    Loads yolov8n.pt at startup and runs inference on camera frames.
+    Vision detection service supporting both standard YOLOv8 and YOLO-World (Open Vocabulary).
     """
 
     def __init__(self):
         self._model = None
+        self._custom_classes = []
         self._conf_threshold = config.DETECTION_CONFIDENCE_THRESHOLD
+        self._min_area = config.MIN_BBOX_AREA_THRESHOLD
         self._load_model()
 
     def _load_model(self):
-        """Load YOLOv8 nano model."""
+        """Load YOLO / YOLO-World model with custom vocabulary."""
         try:
-            from ultralytics import YOLO
             model_path = config.YOLO_MODEL_PATH
-            print(f"[VISION] Loading YOLOv8 model: {model_path}")
-            self._model = YOLO(model_path)
-            print(f"[VISION] YOLOv8 model loaded successfully")
+            print(f"[VISION] Loading vision model: {model_path}")
+
+            if "world" in model_path.lower():
+                from ultralytics import YOLOWorld
+                self._model = YOLOWorld(model_path)
+                self._custom_classes = config.CUSTOM_CLASSES
+                self._model.set_classes(self._custom_classes)
+                print(f"[VISION] YOLO-World active with {len(self._custom_classes)} custom classes: {self._custom_classes}")
+            else:
+                from ultralytics import YOLO
+                self._model = YOLO(model_path)
+                print(f"[VISION] YOLO model loaded successfully (conf_threshold={self._conf_threshold})")
+
         except ImportError:
             print("[VISION] ERROR: ultralytics not installed. Run: pip install ultralytics")
             raise
         except Exception as e:
-            print(f"[VISION] ERROR loading YOLOv8: {e}")
+            print(f"[VISION] ERROR loading vision model: {e}")
             raise
 
     def detect(self, frame_b64: str) -> VisionOutput:
         """
-        Run YOLOv8 inference on a base64-encoded frame.
+        Run YOLOv8 inference on a base64-encoded frame with accuracy filters.
 
         Args:
             frame_b64: Base64-encoded JPEG image from the camera
@@ -109,8 +132,20 @@ class VisionService:
                         x2 / img_w, y2 / img_h,
                     ]
 
+                    # Filter out tiny speckle noise (area below threshold)
+                    bbox_w = normalized_bbox[2] - normalized_bbox[0]
+                    bbox_h = normalized_bbox[3] - normalized_bbox[1]
+                    area = bbox_w * bbox_h
+                    if area < self._min_area:
+                        continue
+
                     label = result.names[int(box.cls[0])]
                     confidence = float(box.conf[0])
+
+                    # Class-specific confidence gate to prevent spurious infrastructure detections
+                    required_conf = HIGH_CONFIDENCE_LABELS.get(label, self._conf_threshold)
+                    if confidence < required_conf:
+                        continue
 
                     obj = DetectedObject(
                         label=label,
@@ -119,6 +154,10 @@ class VisionService:
                         position=_compute_position(normalized_bbox),
                     )
                     objects.append(obj)
+
+            if objects:
+                detected_summary = ", ".join(f"{o.label} ({o.conf:.0%})" for o in objects)
+                print(f"[VISION] Frame {frame_id}: Detected [{detected_summary}]")
 
             return VisionOutput(
                 objects=objects,

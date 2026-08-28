@@ -50,6 +50,17 @@ def _direction_text(position: str) -> str:
     return mapping.get(position, f"at your {position}")
 
 
+FRIENDLY_LABELS = {
+    "suitcase": "box or container",
+    "handbag": "bag",
+    "backpack": "backpack",
+    "cell phone": "phone",
+    "dining table": "table",
+    "potted plant": "plant",
+    "tv": "screen",
+}
+
+
 class EventFilter:
     """
     Converts ObservationDiff into a list of prioritized AssistantEvents.
@@ -81,16 +92,17 @@ class EventFilter:
         direction = _direction_text(obj.position)
         is_center = _is_center(obj.position)
         is_close = _is_close(obj.bbox)
+        display_name = FRIENDLY_LABELS.get(obj.label, obj.label)
 
         # Danger: safety-relevant object close and center
         if obj.label in DANGER_LABELS and (is_center or is_close):
             priority = 4
             if is_close and is_center:
-                message = f"Caution: {obj.label} directly ahead, very close"
+                message = f"Caution: {display_name} directly ahead, very close"
             elif is_close:
-                message = f"Caution: {obj.label} nearby {direction}"
+                message = f"Caution: {display_name} nearby {direction}"
             else:
-                message = f"{obj.label.capitalize()} {direction}"
+                message = f"{display_name.capitalize()} {direction}"
 
             return AssistantEvent(
                 event_type="obstacle" if is_close else "object",
@@ -105,7 +117,7 @@ class EventFilter:
             return AssistantEvent(
                 event_type="obstacle",
                 priority=3,
-                message=f"Obstacle: {obj.label} {direction}",
+                message=f"Obstacle: {display_name} {direction}",
                 should_speak=True,
                 tts_route="browser",
             )
@@ -114,17 +126,18 @@ class EventFilter:
         return AssistantEvent(
             event_type="object",
             priority=2,
-            message=f"{obj.label.capitalize()} detected {direction}",
+            message=f"{display_name.capitalize()} detected {direction}",
             should_speak=True,
             tts_route="browser",
         )
 
     def _score_disappeared_object(self, obj: DetectedObject) -> AssistantEvent:
         """Score a disappeared object (low priority)."""
+        display_name = FRIENDLY_LABELS.get(obj.label, obj.label)
         return AssistantEvent(
             event_type="object",
             priority=1,
-            message=f"{obj.label.capitalize()} is no longer in view",
+            message=f"{display_name.capitalize()} is no longer in view",
             should_speak=False,  # Don't announce disappearances by default
             tts_route="browser",
         )

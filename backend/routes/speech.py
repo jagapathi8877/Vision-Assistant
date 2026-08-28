@@ -24,9 +24,10 @@ async def speech_to_text(file: UploadFile = File(...)):
 
 @router.post("/tts")
 async def text_to_speech(request: TTSRequest):
-    """Convert text to speech using Sarvam TTS."""
+    """Convert text to speech using Sarvam TTS with browser fallback."""
     try:
         audio_bytes = await app_module.speech_service.text_to_speech(request.text)
         return Response(content=audio_bytes, media_type="audio/wav")
-    except AllKeysExhausted:
-        return {"error": "all_keys_exhausted", "fallback": "browser", "text": request.text}
+    except Exception as e:
+        print(f"[TTS] Sarvam TTS unavailable ({e}), using browser speech synthesis fallback")
+        return {"error": str(e), "fallback": "browser", "text": request.text}

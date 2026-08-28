@@ -42,64 +42,104 @@ def _is_same_object(obj1: DetectedObject, obj2: DetectedObject, iou_threshold: f
 
 class ObservationMemory:
     """
-    Rolling buffer of recent VisionOutput frames.
-    Diffs current frame against history to detect scene changes.
+    Rolling buffer of recent VisionOutput frames with temporal stability verification.
+    Diffs current frame against history and requires multi-frame confirmation
+    to eliminate transient detection glitches.
     """
 
-    def __init__(self, max_size: int = None):
+    def __init__(self, max_size: int = None, min_hits: int = None):
         self._max_size = max_size or config.OBSERVATION_MEMORY_SIZE
+        self._min_hits = min_hits or config.TEMPORAL_CONFIRMATION_FRAMES
         self._history: deque[VisionOutput] = deque(maxlen=self._max_size)
+        # Confirmed objects memory buffer (rolling list of confirmed object sets)
+        self._confirmed_history: deque[list[DetectedObject]] = deque(maxlen=self._max_size)
+        # Tracks unconfirmed candidates: list of {"obj": DetectedObject, "hits": int, "confirmed": bool}
+        self._candidates: list[dict] = []
 
     def diff(self, current: VisionOutput) -> ObservationDiff:
         """
-        Compare current frame against recent history.
+        Compare current frame against recent history with temporal confirmation.
 
         Returns:
-            ObservationDiff with new_objects, disappeared_objects, is_scene_changed
+            ObservationDiff with confirmed new_objects, disappeared_objects, is_scene_changed
         """
-        if not self._history:
-            # First frame ever — everything is new
-            self._history.append(current)
-            return ObservationDiff(
-                new_objects=list(current.objects),
-                disappeared_objects=[],
-                is_scene_changed=bool(current.objects),
-            )
+        # Get all objects already confirmed in recent history
+        known_objects: list[DetectedObject] = []
+        for past_confirmed_list in self._confirmed_history:
+            known_objects.extend(past_confirmed_list)
 
-        # Get all objects from recent history (flattened)
-        recent_objects: list[DetectedObject] = []
-        for past_frame in self._history:
-            recent_objects.extend(past_frame.objects)
+        # Update candidates with current frame detections
+        new_candidates = []
+        confirmed_new_objects: list[DetectedObject] = []
+        current_frame_confirmed: list[DetectedObject] = []
 
-        # Find NEW objects: in current but not matching anything in history
-        new_objects = []
         for current_obj in current.objects:
-            is_known = any(
+            # Check if this object is already an established/confirmed object in recent memory
+            is_already_known = any(
                 _is_same_object(current_obj, past_obj)
-                for past_obj in recent_objects
+                for past_obj in known_objects
             )
-            if not is_known:
-                new_objects.append(current_obj)
 
-        # Find DISAPPEARED objects: in last frame but not in current
-        last_frame = self._history[-1]
+            # Match against existing candidate buffer
+            matched_candidate = None
+            for cand in self._candidates:
+                if _is_same_object(current_obj, cand["obj"]):
+                    matched_candidate = cand
+                    break
+
+            if matched_candidate:
+                matched_candidate["hits"] += 1
+                matched_candidate["obj"] = current_obj  # update to latest coordinates
+                new_candidates.append(matched_candidate)
+
+                # Check if candidate reaches confirmation threshold
+                if not matched_candidate["confirmed"]:
+                    if matched_candidate["hits"] >= self._min_hits or current_obj.conf >= 0.70:
+                        matched_candidate["confirmed"] = True
+                        if not is_already_known:
+                            confirmed_new_objects.append(current_obj)
+                
+                if matched_candidate["confirmed"]:
+                    current_frame_confirmed.append(current_obj)
+            else:
+                # Fresh candidate seen for the first time
+                # High confidence items (>= 0.70) confirm immediately
+                if current_obj.conf >= 0.70:
+                    cand = {"obj": current_obj, "hits": self._min_hits, "confirmed": True}
+                    new_candidates.append(cand)
+                    if not is_already_known:
+                        confirmed_new_objects.append(current_obj)
+                    current_frame_confirmed.append(current_obj)
+                else:
+                    cand = {"obj": current_obj, "hits": 1, "confirmed": False}
+                    new_candidates.append(cand)
+
+        self._candidates = new_candidates
+
+        # Find DISAPPEARED objects: was in last frame's confirmed list but not in current
         disappeared_objects = []
-        for past_obj in last_frame.objects:
-            still_present = any(
-                _is_same_object(past_obj, current_obj)
-                for current_obj in current.objects
-            )
-            if not still_present:
-                disappeared_objects.append(past_obj)
+        if self._confirmed_history:
+            last_confirmed = self._confirmed_history[-1]
+            for past_obj in last_confirmed:
+                still_present = any(
+                    _is_same_object(past_obj, current_obj)
+                    for current_obj in current.objects
+                )
+                if not still_present:
+                    disappeared_objects.append(past_obj)
 
-        # Is scene meaningfully changed?
-        is_scene_changed = len(new_objects) > 0 or len(disappeared_objects) > 0
+        is_scene_changed = len(confirmed_new_objects) > 0 or len(disappeared_objects) > 0
 
-        # Add current frame to history
+        # Add current frame to history buffers
         self._history.append(current)
+        self._confirmed_history.append(current_frame_confirmed)
+
+        if confirmed_new_objects:
+            announced_summary = ", ".join(f"{o.label} ({o.position})" for o in confirmed_new_objects)
+            print(f"[MEMORY] Confirmed new objects for announcement: [{announced_summary}]")
 
         return ObservationDiff(
-            new_objects=new_objects,
+            new_objects=confirmed_new_objects,
             disappeared_objects=disappeared_objects,
             is_scene_changed=is_scene_changed,
         )
@@ -119,6 +159,7 @@ class ObservationMemory:
     def clear(self):
         """Clear the memory buffer."""
         self._history.clear()
+        self._candidates.clear()
 
     @property
     def frame_count(self) -> int:
