@@ -103,7 +103,18 @@ app.add_middleware(
 )
 
 
-# ─── Health Check ────────────────────────────────────────
+# ─── Health Check & Root ─────────────────────────────────
+
+@app.get("/")
+async def root():
+    """Root endpoint — service status."""
+    return {
+        "status": "ok",
+        "service": "AITAM 2.0 - Multimodal Vision Assistant",
+        "version": "2.0.0",
+        "docs": "/docs",
+    }
+
 
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
