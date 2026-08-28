@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered assistive technology for visually impaired users — real-time object detection, scene description, and voice interaction">
+    <title>AITAM — AI Assistive Tech</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Skip to main content for accessibility -->
+    <a href="#main" class="skip-link">Skip to main content</a>
+
+    <!-- Status announcement region (screen readers) -->
+    <div id="sr-announcer" class="sr-only" aria-live="assertive" role="alert"></div>
+
+    <!-- ─── Header ─── -->
+    <header class="app-header">
+        <div class="header-content">
+            <h1 class="app-title">
+                <span class="title-icon">👁️</span>
+                AITAM
+            </h1>
+            <p class="app-subtitle">AI Assistive Tech for Visually Impaired</p>
+        </div>
+        <div class="header-status">
+            <span id="connection-status" class="status-badge status-connecting">
+                ● Connecting...
+            </span>
+        </div>
+    </header>
+
+    <!-- ─── Main Content ─── -->
+    <main id="main" class="app-main">
+
+        <!-- Camera Section -->
+        <section class="camera-section" aria-label="Camera view">
+            <div class="camera-container">
+                <video id="camera-feed" autoplay playsinline muted></video>
+                <canvas id="camera-canvas" style="display: none;"></canvas>
+                <div id="camera-overlay" class="camera-overlay">
+                    <p>📷 Tap to enable camera</p>
+                </div>
+                <!-- Detection overlay -->
+                <div id="detection-overlay" class="detection-overlay"></div>
+            </div>
+            <div class="camera-controls">
+                <button id="btn-toggle-camera" class="btn btn-secondary" aria-label="Toggle camera">
+                    📷 Camera
+                </button>
+                <span id="detection-count" class="detection-counter">0 objects</span>
+            </div>
+        </section>
+
+        <!-- Status Display -->
+        <section class="status-section" aria-label="System status">
+            <div id="status-display" class="status-display">
+                <p id="status-text" class="status-text">Initializing...</p>
+            </div>
+            <div id="last-announcement" class="last-announcement" aria-live="polite">
+                <span class="announcement-label">Last:</span>
+                <span id="last-announcement-text">—</span>
+            </div>
+        </section>
+
+        <!-- Main Action Buttons -->
+        <section class="action-section" aria-label="Main controls">
+            <div class="action-grid">
+                <!-- Talk Button -->
+                <button id="btn-talk" class="btn btn-primary btn-large" aria-label="Press and hold to talk">
+                    <span class="btn-icon">🎤</span>
+                    <span class="btn-label">Talk</span>
+                </button>
+
+                <!-- Emergency Button -->
+                <button id="btn-emergency" class="btn btn-emergency btn-large" aria-label="Emergency alert">
+                    <span class="btn-icon">🆘</span>
+                    <span class="btn-label">Emergency</span>
+                </button>
+
+                <!-- Repeat Button -->
+                <button id="btn-repeat" class="btn btn-secondary btn-large" aria-label="Repeat last announcement">
+                    <span class="btn-icon">🔄</span>
+                    <span class="btn-label">Repeat</span>
+                </button>
+
+                <!-- Describe Button -->
+                <button id="btn-describe" class="btn btn-accent btn-large" aria-label="Describe surroundings">
+                    <span class="btn-icon">🔍</span>
+                    <span class="btn-label">Describe</span>
+                </button>
+
+                <!-- Read Text Button -->
+                <button id="btn-read" class="btn btn-accent btn-large" aria-label="Read text in view">
+                    <span class="btn-icon">📖</span>
+                    <span class="btn-label">Read Text</span>
+                </button>
+
+                <!-- Stop / Quiet Button -->
+                <button id="btn-stop" class="btn btn-secondary btn-large" aria-label="Stop announcements">
+                    <span class="btn-icon">🔇</span>
+                    <span class="btn-label">Quiet</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Awareness Loop Toggle -->
+        <section class="awareness-section" aria-label="Awareness loop control">
+            <div class="awareness-toggle">
+                <label for="awareness-switch" class="toggle-label">
+                    Background Detection
+                </label>
+                <input type="checkbox" id="awareness-switch" class="toggle-switch" checked>
+                <span id="awareness-status" class="awareness-status">Active</span>
+            </div>
+        </section>
+    </main>
+
+    <!-- ─── Debug Panel (Ctrl+D to toggle) ─── -->
+    <aside id="debug-panel" class="debug-panel hidden" aria-label="Debug information">
+        <div class="debug-header">
+            <h2>Debug Panel</h2>
+            <button id="btn-close-debug" class="btn-close" aria-label="Close debug panel">✕</button>
+        </div>
+        <div class="debug-content">
+            <!-- Key Pool Status -->
+            <div class="debug-section">
+                <h3>API Key Pool</h3>
+                <div id="debug-keys" class="debug-keys">Loading...</div>
+            </div>
+            <!-- Recent Events -->
+            <div class="debug-section">
+                <h3>Recent Events</h3>
+                <div id="debug-events" class="debug-events">
+                    <p class="debug-empty">No events yet</p>
+                </div>
+            </div>
+            <!-- Last Detection -->
+            <div class="debug-section">
+                <h3>Last Detection</h3>
+                <div id="debug-detection" class="debug-detection">
+                    <p class="debug-empty">No detections yet</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ─── Scripts ─── -->
+    <script src="js/api.js"></script>
+    <script src="js/tts.js"></script>
+    <script src="js/camera.js"></script>
+    <script src="js/microphone.js"></script>
+    <script src="js/awareness-loop.js"></script>
+    <script src="js/interaction-loop.js"></script>
+    <script src="js/emergency.js"></script>
+    <script src="js/debug-panel.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

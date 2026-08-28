@@ -1,0 +1,40 @@
+# AITAM Hackathon V1 - AI Assistive Tech
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+venv/
+.venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# API Keys & Secrets
+Sarvam_API_keys
+.env
+*.key
+
+# Model weights
+*.pt
+*.onnx
+*.tflite
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+
+# Node (if any)
+node_modules/
