@@ -4,7 +4,9 @@
  */
 
 const API = (() => {
-    const BASE_URL = 'http://localhost:8000';
+    const BASE_URL = window.location.hostname === 'localhost'
+        ? 'http://localhost:8000'
+        : 'https://vision-assistant-lie1.onrender.com';
 
     async function _fetch(endpoint, options = {}) {
         try {
