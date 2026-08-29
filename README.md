@@ -1,8 +1,8 @@
-# Vision Assistant (AITAM 2.0)
+# Vision Assistant 
 
-AITAM (AI Assistive Technology for Accessibility and Mobility) is an AI-powered assistive technology platform designed to help visually impaired individuals understand and interact with their surroundings in real-time. 
+Vision Assistant(AI Assistive Technology for Accessibility and Mobility) is an AI-powered assistive technology platform designed to help visually impaired individuals understand and interact with their surroundings in real-time. 
 
-AITAM 2.0 abandons traditional rigid object detectors (like YOLO) and instead uses **Multimodal Vision-Language Models (Gemini 3.6 Flash)** to provide open-vocabulary, highly contextual, and human-like understanding of the world through a voice-first, high-contrast accessible interface.
+VA abandons traditional rigid object detectors (like YOLO) and instead uses **Multimodal Vision-Language Models (Gemini 3.6 Flash)** to provide open-vocabulary, highly contextual, and human-like understanding of the world through a voice-first, high-contrast accessible interface.
 
 ---
 
