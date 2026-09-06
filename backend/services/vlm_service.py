@@ -155,7 +155,7 @@ class VLMService:
                         contents=[user_content, image_part],
                         config=types.GenerateContentConfig(
                             temperature=0.3,
-                            max_output_tokens=350,
+                            max_output_tokens=450,
                         ),
                     )
 
